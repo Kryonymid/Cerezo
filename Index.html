@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Un cerezo para ti</title>
+<meta name="claude:search" content="Animación de un cerezo llorón en 3D hecho con caracteres de colores, que se arma con una cascada de símbolos desde arriba. Hay pétalos, fuegos artificiales y una dedicatoria. Se puede girar arrastrando.">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#07060d;color-scheme:dark}
+canvas{display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+h1{position:fixed;left:0;right:0;bottom:calc(3% + env(safe-area-inset-bottom,0px));margin:0;text-align:center;pointer-events:none;
+font:700 clamp(20px,5.8vw,40px)/1.3 monospace;color:#ffd1e3;text-shadow:0 0 14px #ff5fa2,0 0 3px #000;opacity:0;transition:opacity 2s}
+h1.ver{opacity:1}
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Cerezo llorón hecho de caracteres"></canvas>
+<h1 id="m">Para mi novio hermoso ♥<br>te amo mucho</h1>
+<script>
+const c=document.getElementById('c'),g=c.getContext('2d'),msg=document.getElementById('m');
+const R=Math.random,az=(a,b)=>a+R()*(b-a),uno=a=>a[R()*a.length|0],lim=v=>Math.max(0,Math.min(1,v));
+const CORTEZA=['#3a2620','#5b3b30','#7d5442','#a27258','#c99a78'];
+const ROSAS=['#fff0f7','#ffcee5','#ffa8d2','#f77eb8','#e05698'];
+let W,H,cw,ch,pts=[],petalos=[],fuegos=[],t0,giro=0,antes,arrastre=null,cuadro=0;
+
+function punto(x,y,z,s,col,t){pts.push({x,y,z,s,col,t,dx:az(-1,1),dy:R()})}
+function linea(a,b,grosor,t,s,col){
+  const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/4)+1;
+  for(let i=0;i<n;i++){const u=i/n;
+    for(let k=0;k<grosor;k++)punto(a[0]+(b[0]-a[0])*u+az(-grosor,grosor),a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u+az(-grosor,grosor),uno(s),uno(col),t+u)}
+}
+function cascada(p,dir,t){
+  let [x,y,z]=p;const largo=az(40,105);
+  for(let i=0;i<8;i++){
+    const q=[x+Math.cos(dir)*(8-i)*1.1+az(-2,2),Math.max(14,y-largo/8),z+Math.sin(dir)*(8-i)*1.1+az(-2,2)];
+    for(let f=0;f<4;f++)punto(q[0]+az(-5,5),q[1]+az(-6,6),q[2]+az(-5,5),uno('@%&*o+'),uno(ROSAS),t+i*.25+R());
+    [x,y,z]=q;
+  }
+}
+// Tubo con volumen: corteza con luz y sombra, se adelgaza hacia la punta
+function tubo(a,b,r0,r1,t){
+  const largo=Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]),n=Math.ceil(largo/3.5);
+  for(let i=0;i<=n;i++){const u=i/n,r=r0+(r1-r0)*u,m=Math.ceil(r*1.5)+2,curva=Math.sin(u*Math.PI)*r0*.3;
+    for(let k=0;k<m;k++){const an=k/m*6.283+az(-.2,.2),veta=Math.sin(an*7+u*largo*.09)>.3;
+      punto(a[0]+(b[0]-a[0])*u+Math.cos(an)*r+curva,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u+Math.sin(an)*r,veta?uno('|(){'):uno('#MW8&'),null,t+u);
+      pts[pts.length-1].an=an;pts[pts.length-1].veta=veta;
+    }}
+}
+// Racimo de flores: claro arriba, oscuro abajo, para que se vea con volumen
+function racimo(x,y,z,r,n,t){
+  for(let i=0;i<n;i++){const dx=az(-1,1),dy=az(-1,1),dz=az(-1,1);if(dx*dx+dy*dy+dz*dz>1){i--;continue}
+    const tono=Math.max(0,Math.min(4,Math.round(2-dy*2.2+az(-.8,.8))));
+    punto(x+dx*r,y+dy*r*.7,z+dz*r,uno('@@%&*✿❀o'),ROSAS[tono],t+R()*1.5)}
+}
+function construir(){
+  pts=[];petalos=[];fuegos=[];msg.className='';t0=antes=performance.now();
+  tubo([0,0,0],[-7,55,0],34,23,0);tubo([-7,55,0],[5,115,3],23,16,1);
+  for(let i=0;i<8;i++){const a=i*.785+az(-.2,.2);tubo([Math.cos(a)*18,16,Math.sin(a)*18],[Math.cos(a)*az(55,80),0,Math.sin(a)*az(55,80)],11,2,.2)}
+  for(let i=0;i<11;i++){
+    const a=i*.571+az(-.2,.2),r=az(75,135);
+    const n=[5,az(85,120),3],m=[Math.cos(a)*r*.5,az(160,205),Math.sin(a)*r*.5],f=[Math.cos(a)*r,az(150,200),Math.sin(a)*r];
+    tubo(n,m,11,6,2);tubo(m,f,6,1.5,3);
+    for(let k=0;k<8;k++){const u=k/7,q=[m[0]+(f[0]-m[0])*u+az(-14,14),m[1]+(f[1]-m[1])*u+az(0,20),m[2]+(f[2]-m[2])*u+az(-14,14)];
+      cascada(q,a+az(-.5,.5),az(4,7));racimo(q[0],q[1]+8,q[2],az(15,24),55,az(4,6.5))}
+  }
+  for(let i=0;i<80;i++){const a=R()*6.283,r=Math.sqrt(R())*115;
+    racimo(Math.cos(a)*r,az(180,245)-r*.3,Math.sin(a)*r,az(18,30),75,az(5,8.5))}
+  for(let i=0;i<1100;i++){const a=R()*6.283,r=Math.sqrt(R())*200,flor=R()<.3;
+    punto(Math.cos(a)*r,az(-2,4),Math.sin(a)*r,uno(flor?'.*,':'",;\'wv'),flor?uno(ROSAS):uno(['#24683e','#3a8c50','#5cb064']),R()*2)}
+}
+function medir(){
+  const d=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);
+  cw=Math.max(4,Math.min(W,H)/100);ch=cw*1.45;
+}
+function explotar(){
+  const x=az(.1,.9)*W,y=az(.06,.3)*H,col=uno(['#ff5a5a','#ffe066','#7ad7ff','#d28bff','#7dff9b']);
+  for(let k=0;k<32;k++){const a=k/32*6.283,v=uno([1.5,2.6]);fuegos.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,col,e:0})}
+}
+function dibujar(ahora){
+  const t=(ahora-t0)/1000,dt=Math.min(.05,(ahora-antes)/1000);antes=ahora;
+  if(!arrastre)giro+=dt*.25;
+  const alto=H*.84,esc=Math.min(alto/300,W/310),co=Math.cos(giro),se=Math.sin(giro),celdas=new Map();
+  const poner=(x,y,z,s,col)=>{const k=(x/cw|0)+','+(y/ch|0),v=celdas.get(k);if(!v||z<v.z)celdas.set(k,{z,s,col})};
+  const proy=(x,y,z)=>{const rz=x*se+z*co,p=600/(600+rz)*esc;return[W/2+(x*co-z*se)*p,alto-12-y*p,rz]};
+  for(const q of pts){
+    const u=lim((t-q.t)/2);if(!u)continue;
+    const e=1-(1-u)**3;let [x,y,z]=proy(q.x,q.y,q.z),s=q.s,col=q.col;
+    if(!col){const luz=Math.cos(q.an+giro-2.2);col=CORTEZA[Math.max(0,Math.min(4,Math.round(2+luz*2-(q.veta?1:0))))]}
+    if(u<1){x=(W/2+q.dx*cw*3)*(1-e**3)+x*e**3;y=-q.dy*H*.4*(1-e)+y*e;s=uno('01|:.')}
+    poner(x,y,z,s,u<.6?'#6fc3ff':col);
+  }
+  if(t>11){
+    msg.className='ver';
+    if(petalos.length<70&&R()<.4)petalos.push({x:az(-130,130),y:az(120,220),z:az(-130,130)});
+    if(cuadro++%45===0)explotar();
+  }
+  petalos=petalos.filter(p=>{p.y-=28*dt;p.x+=az(-.5,.9);const[x,y,z]=proy(p.x,p.y,p.z);poner(x,y,z-5,'*','#ffc2dd');return p.y>0});
+  fuegos=fuegos.filter(f=>{f.x+=f.vx;f.y+=f.vy;f.vy+=.03;poner(f.x,f.y,999,f.e<35?'*':'.',f.col);return++f.e<60});
+
+  g.fillStyle='#07060d';g.fillRect(0,0,W,H);
+  const halo=g.createRadialGradient(W/2,alto*.35,0,W/2,alto*.35,Math.max(W*.6,alto*.5));
+  halo.addColorStop(0,`rgba(255,110,170,${.22*lim((t-5)/5)})`);halo.addColorStop(1,'rgba(255,110,170,0)');
+  g.fillStyle=halo;g.fillRect(0,0,W,H);
+  g.font=`bold ${ch}px monospace`;g.textBaseline='top';
+  for(const [k,v] of celdas){const[i,j]=k.split(',');g.fillStyle=v.col;g.fillText(v.s,i*cw,j*ch)}
+
+  requestAnimationFrame(dibujar);
+}
+c.addEventListener('pointerdown',e=>{arrastre=e.clientX;c.setPointerCapture(e.pointerId)});
+c.addEventListener('pointermove',e=>{if(arrastre!==null){giro+=(e.clientX-arrastre)*.008;arrastre=e.clientX}});
+c.onpointerup=c.onpointercancel=()=>arrastre=null;
+addEventListener('resize',medir);
+medir();construir();requestAnimationFrame(dibujar);
+</script>
+</body>
+</html>
